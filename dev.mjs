@@ -10,7 +10,7 @@ process.env.LOCAL_DATA = join(root, '.local-data');
 process.env.APP_PASSWORD = 'local:' + scryptSync(PASSWORD, 'local', 32).toString('hex');
 process.env.SESSION_SECRET = 'only-for-this-computer';
 const { GET } = await import('./api/app.js');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 
 const server = createServer(async (req, res) => {
   try {
