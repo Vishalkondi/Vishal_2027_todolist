@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. The first password is `vishal2027`. Data is kept in the `.local-data` folder.
+Open the address it prints. No password is needed on this computer. Data is kept in the `.local-data` folder.
 
 ## Put it on Vercel
 

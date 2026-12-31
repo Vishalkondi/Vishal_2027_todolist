@@ -27,5 +27,5 @@ const server = createServer(async (req, res) => {
 });
 let port = +process.env.PORT || 3000;
 server.on('error', e => { if (e.code === 'EADDRINUSE' && port < 3020) server.listen(++port, '127.0.0.1'); else { console.error(e.message); process.exit(1); } });
-server.on('listening', () => console.log(`\n  Vishal 2027 is running\n\n  Open:      http://localhost:${port}\n  Password:  ${PASSWORD}   (until you change it)\n\n  Press Ctrl+C to stop.\n`));
+server.on('listening', () => console.log(`\n  Vishal 2027 is running\n\n  Open:      http://localhost:${port}\n  No password needed on this computer.\n\n  Press Ctrl+C to stop.\n`));
 server.listen(port, '127.0.0.1');

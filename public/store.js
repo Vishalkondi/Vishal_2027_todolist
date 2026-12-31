@@ -10,7 +10,8 @@
   const fire = c => { if (docs) subs.forEach(s => (!c || s.c == c) && s.f(snap(s.c))); };
   const say = m => { $('sync').textContent = m; $('sync').hidden = !m; };
   const call = (a, body, opt) => fetch('/api/app?a=' + a, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), cache: 'no-store', ...opt });
-  const gate = () => { $('gate').hidden = false; $('gp').focus(); };
+  const byPassword = location.hash == '#password';   // spare way in: open the site with /#password at the end
+  const gate = () => { $('gate').hidden = false; $('gw').hidden = !byPassword; $('gm').hidden = byPassword; if (byPassword) $('gp').focus(); };
 
   async function load() {
     let r; try { r = await call('data'); } catch { say('No connection. Trying again.'); setTimeout(load, 5000); return; }
@@ -61,7 +62,7 @@
     if (key) {
       history.replaceState(null, '', location.pathname);
       const r = await call('link', { key }).catch(() => null);
-      if (r?.ok) $('gate').hidden = true; else if (r) $('ge').textContent = r.status == 429 ? 'Too many tries. Wait 15 minutes.' : 'That sign-in link does not work any more. Use your password.';
+      if (r?.ok) $('gate').hidden = true; else if (r) $('ge').textContent = r.status == 429 ? 'Too many tries. Wait 15 minutes.' : 'That link does not work any more.';
     }
     load();
   }

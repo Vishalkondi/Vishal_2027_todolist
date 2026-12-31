@@ -12,7 +12,8 @@ const auth = async () => { const f = await read('auth.json'); if (f) return { ..
 const sign = (exp, a) => createHmac('sha256', process.env.SESSION_SECRET + a.hash).update('v1.' + exp).digest('hex');
 const cookie = (v, age) => ({ 'set-cookie': `s=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}` });
 const session = a => { const exp = Date.now() + DAYS * 864e5; return cookie(exp + '.' + sign(exp, a), DAYS * 86400); };
-const signedIn = (req, a) => { const [exp, mac] = (/(?:^|; )s=([^;]+)/.exec(req.headers.get('cookie') || '')?.[1] || '').split('.'); return +exp > Date.now() && !!mac && same(mac, sign(exp, a)); };
+// On this computer (npm run dev) no sign-in is needed. LOCAL_DATA is never set on Vercel.
+const signedIn = (req, a) => { if (process.env.LOCAL_DATA && !process.env.VERCEL) return true; const [exp, mac] = (/(?:^|; )s=([^;]+)/.exec(req.headers.get('cookie') || '')?.[1] || '').split('.'); return +exp > Date.now() && !!mac && same(mac, sign(exp, a)); };
 const bad = k => k == '__proto__' || k == 'constructor' || k == 'prototype';
 const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) { if (bad(k)) continue; const v = b[k]; o[k] = v && typeof v == 'object' && !Array.isArray(v) ? merge(o[k] && typeof o[k] == 'object' ? o[k] : {}, v) : v; } return o; };
 const tries = new Map();   // slows guessing on this server instance
