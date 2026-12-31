@@ -35,7 +35,7 @@ const forGuests = docs => {
     const c = path.split('/')[0];
     if (c == 'clients' || c == 'jobs') continue;
     if (c == 'days') { out[path] = Object.fromEntries(DAY.filter(k => k in v).map(k => [k, v[k]])); continue; }
-    const { note, notes, paid, goal, ...rest } = v;
+    const { note, notes, paid, goal, ctc, bud, ...rest } = v;
     out[path] = c == 'tasks' && note ? { ...rest, note } : rest;
   }
   return out;
