@@ -69,6 +69,13 @@
     }
     load();
   }
+  // When the site has been updated, an open page reloads itself the next time you come back to it.
+  const version = () => Promise.all(['/', '/app.js', '/store.js'].map(u => fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => r.ok ? (r.headers.get('etag') || '').replace('W/', '') : ''))).then(v => v.every(Boolean) ? v.join() : '').catch(() => '');
+  let mine = ''; version().then(v => mine = v);
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) return; const v = await version();
+    if (!mine) mine = v; else if (v && v != mine && !queue.length && !busy && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input,textarea,select')) location.reload();
+  });
   addEventListener('hashchange', () => { if (location.hash.startsWith('#key=')) start(); });
   start();
 })();
