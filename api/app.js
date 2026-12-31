@@ -27,6 +27,19 @@ async function data() {
   try { await write('data.json', value); } catch (e) { const g = await read('data.json'); if (!g) throw e; return g; }
   return await read('data.json');
 }
+// What visitors who are not signed in may see. Clients, job applications, weight, savings, notes and reviews stay private.
+const DAY = ['s', 'done', 'steps', 'protein', 'sleep', 'water', 'sets', 'workout', 'focus'];
+const forGuests = docs => {
+  const out = {};
+  for (const [path, v] of Object.entries(docs)) {
+    const c = path.split('/')[0];
+    if (c == 'clients' || c == 'jobs') continue;
+    if (c == 'days') { out[path] = Object.fromEntries(DAY.filter(k => k in v).map(k => [k, v[k]])); continue; }
+    const { note, notes, paid, goal, ...rest } = v;
+    out[path] = c == 'tasks' && note ? { ...rest, note } : rest;
+  }
+  return out;
+};
 async function save(ops) {
   for (let i = 0; ; i++) {
     const f = await data(), docs = f.value;
@@ -38,7 +51,7 @@ async function handle(req) {
   const a = new URL(req.url, 'http://x').searchParams.get('a');
   try {
     const au = await auth();
-    if (req.method == 'GET') { if (a != 'data') return json({ error: 'not found' }, 404); if (!signedIn(req, au)) return json({ error: 'sign in' }, 401); return json({ docs: (await data()).value }); }
+    if (req.method == 'GET') { if (a != 'data') return json({ error: 'not found' }, 404); const docs = (await data()).value; return json(signedIn(req, au) ? { docs } : { docs: forGuests(docs), guest: true }); }
     if (!(req.headers.get('content-type') || '').startsWith('application/json')) return json({ error: 'bad request' }, 415);
     const text = await req.text(); if (text.length > 1e6) return json({ error: 'too big' }, 413);
     let b; try { b = JSON.parse(text); } catch { return json({ error: 'bad request' }, 400); }

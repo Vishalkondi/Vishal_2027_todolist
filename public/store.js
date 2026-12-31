@@ -1,7 +1,7 @@
 /* Keeps the dashboard's data: shows changes at once, saves them in small batches, retries when offline. */
 (() => {
   const $ = i => document.getElementById(i), KEY = 'v27-queue', subs = [];
-  let docs = null, queue = [], timer = 0, busy = false, last = 0, wake = null;
+  let guest = false, told = 0, docs = null, queue = [], timer = 0, busy = false, last = 0, wake = null;
   try { queue = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(queue)); } catch {} };
   const merge = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] == 'object' && !Array.isArray(b[k]) ? merge(o[k] && typeof o[k] == 'object' ? o[k] : {}, b[k]) : b[k]; return o; };
@@ -17,10 +17,13 @@
     let r; try { r = await call('data'); } catch { say('No connection. Trying again.'); setTimeout(load, 5000); return; }
     if (r.status == 401) return gate();
     if (!r.ok) { say('Your saved data could not open. Trying again.'); setTimeout(load, 8000); return; }
-    docs = (await r.json()).docs; last = Date.now(); say(''); queue.forEach(apply); fire(); if (queue.length) flush();
+    const d = await r.json(); docs = d.docs; guest = !!d.guest; last = Date.now(); say('');
+    document.querySelectorAll('[data-w=pw],[data-w=out]').forEach(b => b.hidden = guest); if ($('who')) $('who').textContent = guest ? 'You are viewing this plan. Only its owner can change it.' : 'You are signed in. Visitors can view, but not change, your plan.';
+    if (guest) { fire(); if (byPassword) gate(); return; }
+    queue.forEach(apply); fire(); if (queue.length) flush();
   }
   async function flush(leaving) {
-    clearTimeout(timer); if (busy || !queue.length || !docs) return;
+    clearTimeout(timer); if (guest || busy || !queue.length || !docs) return;
     busy = true; const n = queue.length;
     try {
       const r = await call('save', { ops: queue.slice(0, n) }, { keepalive: !!leaving });
@@ -30,8 +33,8 @@
       busy = false; if (queue.length) timer = setTimeout(flush, 4000);
     } catch { busy = false; say('Not saved online yet. It is safe on this device and will retry.'); timer = setTimeout(flush, 10000); }
   }
-  const push = o => { queue.push(o); keep(); apply(o); const c = o.path.split('/')[0]; setTimeout(() => fire(c)); clearTimeout(timer); timer = setTimeout(flush, 4000); return Promise.resolve(); };
-  addEventListener('visibilitychange', () => { if (document.hidden) flush(true); else if (docs && !queue.length && Date.now() - last > 60000) load(); });
+  const push = o => { if (guest) { say('View only. Open your private link on this device to make changes.'); clearTimeout(told); told = setTimeout(() => say(''), 5000); setTimeout(() => fire(o.path.split('/')[0])); return Promise.resolve(); } queue.push(o); keep(); apply(o); const c = o.path.split('/')[0]; setTimeout(() => fire(c)); clearTimeout(timer); timer = setTimeout(flush, 4000); return Promise.resolve(); };
+  addEventListener('visibilitychange', () => { if (document.hidden) flush(true); else if (docs && (guest || !queue.length) && Date.now() - last > 60000) load(); });
   addEventListener('pagehide', () => flush(true)); addEventListener('online', () => flush());
 
   window.claude = { use: async n => n != 'db' ? null : {
