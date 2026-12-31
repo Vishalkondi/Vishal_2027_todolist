@@ -1,9 +1,9 @@
-import { scryptSync, timingSafeEqual, createHmac, randomBytes } from 'node:crypto';
+import { scryptSync, timingSafeEqual, createHash, createHmac, randomBytes } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { read, write } from '../lib/store.js';
 import seed from '../lib/seed.js';
 
-const DAYS = 90, PATH = /^(tasks|days|topics|places|jobs|clients|goals|plan|meta)\/[\w.-]{1,60}$/;
+const DAYS = 365, PATH = /^(tasks|days|topics|places|jobs|clients|goals|plan|meta)\/[\w.-]{1,60}$/;
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
 const hash = (p, salt) => scryptSync(String(p).slice(0, 200), salt, 32).toString('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length == y.length && timingSafeEqual(x, y); };
@@ -42,6 +42,8 @@ async function handle(req) {
     const text = await req.text(); if (text.length > 1e6) return json({ error: 'too big' }, 413);
     let b; try { b = JSON.parse(text); } catch { return json({ error: 'bad request' }, 400); }
     if (a == 'login') { if (blocked(req)) return json({ error: 'wait' }, 429); if (!same(hash(b.password ?? '', au.salt), au.hash)) { await missed(req); return json({ error: 'wrong' }, 401); } tries.delete(who(req)); return json({ ok: 1 }, 200, session(au)); }
+    // Private sign-in link: only a hash of its key is stored, in LINK_KEY. Remove or replace LINK_KEY to switch the link off.
+    if (a == 'link') { if (blocked(req)) return json({ error: 'wait' }, 429); const want = process.env.LINK_KEY; if (!want || typeof b.key != 'string' || !same(createHash('sha256').update(b.key).digest('hex'), want)) { await missed(req); return json({ error: 'wrong' }, 401); } tries.delete(who(req)); return json({ ok: 1 }, 200, session(au)); }
     if (a == 'logout') return json({ ok: 1 }, 200, cookie('', 0));
     if (!signedIn(req, au)) return json({ error: 'sign in' }, 401);
     if (a == 'save') {

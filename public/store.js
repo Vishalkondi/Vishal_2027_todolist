@@ -55,5 +55,16 @@
     if (w == 'close') $('pwd').close();
     if (w == 'out') { await flush(); if (queue.length) return say('Some changes are not saved online yet. Try signing out again in a moment.'); await call('logout', {}); localStorage.clear(); location.reload(); }
   });
-  load();
+  // Private sign-in link: /#key=... The part after # is never sent in the address, and it is removed from the bar at once.
+  async function start() {
+    const key = /^#key=([\w-]{20,})$/.exec(location.hash)?.[1];
+    if (key) {
+      history.replaceState(null, '', location.pathname);
+      const r = await call('link', { key }).catch(() => null);
+      if (r?.ok) $('gate').hidden = true; else if (r) $('ge').textContent = r.status == 429 ? 'Too many tries. Wait 15 minutes.' : 'That sign-in link does not work any more. Use your password.';
+    }
+    load();
+  }
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#key=')) start(); });
+  start();
 })();
